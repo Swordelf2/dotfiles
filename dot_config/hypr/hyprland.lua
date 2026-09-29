@@ -289,7 +289,6 @@ hl.gesture({
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("$BROWSER --new-window https://chatgpt.com"))
 
 local ipc = "noctalia msg "
@@ -378,8 +377,16 @@ end
 -- Reorder the active tab, remove it from the group, or lock the group.
 hl.bind(mainMod .. " + ALT + H", hl.dsp.group.move_window({ forward = false }), { description = "Move group tab left" })
 hl.bind(mainMod .. " + ALT + L", hl.dsp.group.move_window({ forward = true }), { description = "Move group tab right" })
-hl.bind(mainMod .. " + CTRL + G", hl.dsp.window.move({ out_of_group = true }), { description = "Remove active window from group" })
-hl.bind(mainMod .. " + SHIFT + G", hl.dsp.group.lock_active({ action = "toggle" }), { description = "Lock or unlock active group" })
+hl.bind(
+	mainMod .. " + CTRL + G",
+	hl.dsp.window.move({ out_of_group = true }),
+	{ description = "Remove active window from group" }
+)
+hl.bind(
+	mainMod .. " + SHIFT + G",
+	hl.dsp.group.lock_active({ action = "toggle" }),
+	{ description = "Lock or unlock active group" }
+)
 
 -- Example special workspace (scratchpad)
 hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"))
