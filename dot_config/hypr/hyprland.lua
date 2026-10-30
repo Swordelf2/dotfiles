@@ -384,7 +384,7 @@ hl.bind(
 )
 hl.bind(
 	mainMod .. " + SHIFT + G",
-	hl.dsp.group.lock_active({ action = "toggle" }),
+	hl.dsp.group.lock({ action = "toggle" }),
 	{ description = "Lock or unlock active group" }
 )
 
