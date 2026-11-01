@@ -1,6 +1,6 @@
 [[mgr.prepend_keymap]]
 on = ["g", "d"]
-run = ["cd ~/Downloads", "sort mtime --reverse=no --dir-first=yes", "arrow bot"]
+run = "shell -- python ~/.config/yazi/newest-download.py"
 desc = "Downloads: oldest first, select newest"
 
 [[mgr.prepend_keymap]]
