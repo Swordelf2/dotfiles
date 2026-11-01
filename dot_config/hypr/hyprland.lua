@@ -419,13 +419,8 @@ hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("~/.config/shell/scripts/cycle-sinks
 hl.bind(mainMod .. " + F2", hl.dsp.exec_cmd(ipc .. "volume-down"))
 hl.bind(mainMod .. " + F3", hl.dsp.exec_cmd(ipc .. "volume-up"))
 
-local function toggleHandyTranscribe()
-	hl.exec_cmd("pkill -USR2 -x handy")
-end
-hl.bind("pause", toggleHandyTranscribe)
-hl.bind("pause", toggleHandyTranscribe, { release = true })
-hl.bind("F7", toggleHandyTranscribe)
-hl.bind("F7", toggleHandyTranscribe, { release = true })
+hl.bind("F7", hl.dsp.exec_cmd("voxtype record start"))
+hl.bind("F7", hl.dsp.exec_cmd("voxtype record stop"), { release = true })
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
