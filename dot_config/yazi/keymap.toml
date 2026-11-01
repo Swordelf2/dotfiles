@@ -1,4 +1,9 @@
 [[mgr.prepend_keymap]]
+on = ["g", "d"]
+run = ["cd ~/Downloads", "sort mtime --reverse=no --dir-first=yes", "arrow bot"]
+desc = "Downloads: oldest first, select newest"
+
+[[mgr.prepend_keymap]]
 on = ["g", "n"]
 run = "cd ~/notes"
 desc = "Cd to ~/notes"
