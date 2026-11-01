@@ -1,6 +1,6 @@
 [[mgr.prepend_keymap]]
 on = ["g", "d"]
-run = "shell -- python ~/.config/yazi/newest-download.py"
+run = "plugin downloads"
 desc = "Downloads: oldest first, select newest"
 
 [[mgr.prepend_keymap]]
