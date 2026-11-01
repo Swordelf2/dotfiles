@@ -421,7 +421,7 @@ hl.bind(mainMod .. " + F3", hl.dsp.exec_cmd(ipc .. "volume-up"))
 
 hl.bind("F7", hl.dsp.exec_cmd("voxtype record start"))
 hl.bind("F7", hl.dsp.exec_cmd("voxtype record stop"), { release = true })
-hl.bind("F8", hl.dsp.exec_cmd("~/.config/shell/scripts/voxtype-last.sh recall"), { release = true })
+hl.bind("F8", hl.dsp.exec_cmd("~/.config/shell/scripts/voxtype-last.sh recall"))
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
