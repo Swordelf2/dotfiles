@@ -324,6 +324,7 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mainMod .. " + B", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + U", hl.dsp.layout("togglesplit")) -- dwindle only
+hl.bind(mainMod .. " + [", hl.dsp.window.toggle_swallow(), { description = "Toggle window swallowing" })
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }))
