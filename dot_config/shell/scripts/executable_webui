@@ -1,139 +1,30 @@
-#!/usr/bin/python
-"""Open an existing HTTP service in an independent GTK4/WebKitGTK window."""
+#!/usr/bin/env bash
+set -euo pipefail
 
-import argparse
-import hashlib
-import os
-from pathlib import Path
-import re
-import sys
-from urllib.parse import urlsplit
+source_file="${XDG_DATA_HOME:-$HOME/.local/share}/webui/qt/main.cpp"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/webui/qt/bin"
 
+if ! command -v c++ >/dev/null || ! pkg-config --exists Qt6WebEngineWidgets; then
+    echo 'webui: install dependencies: sudo pacman -S --needed gcc pkgconf qt6-webengine qt6-wayland' >&2
+    exit 1
+fi
 
-def positive_int(value):
-    number = int(value)
-    if number <= 0:
-        raise argparse.ArgumentTypeError("must be greater than zero")
-    return number
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("url", help="URL of an already running service")
-    parser.add_argument("--name", help="app/profile name: letters, digits, hyphens")
-    parser.add_argument("--title", help="fixed title instead of the page title")
-    parser.add_argument("--width", type=positive_int, default=1200)
-    parser.add_argument("--height", type=positive_int, default=800)
-    parser.add_argument("--ephemeral", action="store_true", help="do not persist browsing data")
-    args = parser.parse_args()
-    try:
-        url = urlsplit(args.url)
-        if url.scheme not in ("http", "https") or not url.hostname:
-            raise ValueError("expected an http:// or https:// URL with a hostname")
-        if url.username is not None or url.password is not None:
-            raise ValueError("credentials in URLs are not supported")
-        origin = f"{url.scheme}://{url.hostname}:{url.port or (443 if url.scheme == 'https' else 80)}"
-    except ValueError as error:
-        parser.error(str(error))
-    name = args.name or "site-" + hashlib.sha256(origin.encode()).hexdigest()[:12]
-    if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9-]{0,63}", name):
-        parser.error("--name must start with a letter and contain up to 64 letters, digits or hyphens")
-
-    try:
-        import gi
-        gi.require_version("Gtk", "4.0")
-        gi.require_version("WebKit", "6.0")
-        from gi.repository import Gio, GLib, Gtk, WebKit
-    except (ImportError, ValueError, AttributeError) as error:
-        print(f"webui: GTK bindings unavailable: {error}\n"
-              "Install: sudo pacman -S --needed python-gobject gtk4 webkitgtk-6.0",
-              file=sys.stderr)
-        return 1
-
-    # Keep each invocation in its own process, including when app IDs match.
-    app_id = f"local.webui.{name.replace('-', '_')}"
-    app = Gtk.Application(application_id=app_id, flags=Gio.ApplicationFlags.NON_UNIQUE)
-    GLib.set_application_name(args.title or "WebUI")
-    if args.ephemeral:
-        session = WebKit.NetworkSession.new_ephemeral()
-    else:
-        data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "webui" / name
-        cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "webui" / name
-        for directory in (data, cache):
-            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-        session = WebKit.NetworkSession.new(str(data), str(cache))
-        session.get_cookie_manager().set_persistent_storage(
-            str(data / "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE
-        )
-
-    def make_window(view):
-        window = Gtk.ApplicationWindow(application=app)
-        window.set_title(args.title or "WebUI")
-        window.set_default_size(args.width, args.height)
-        # No browser chrome, menu accelerators, or key/mouse event filters.
-        window.set_decorated(False)
-        stack = Gtk.Stack()
-        stack.add_named(view, "page")
-        failure = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        failure.set_halign(Gtk.Align.CENTER)
-        failure.set_valign(Gtk.Align.CENTER)
-        failure.set_margin_start(32)
-        failure.set_margin_end(32)
-        message = Gtk.Label(wrap=True, max_width_chars=72, selectable=True)
-        retry = Gtk.Button(label="Retry")
-        retry.set_halign(Gtk.Align.CENTER)
-        failure.append(message)
-        failure.append(retry)
-        stack.add_named(failure, "failure")
-        window.set_child(stack)
-        failed_uri = [args.url]
-
-        def load_failed(_view, _event, uri, error):
-            if error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
-                return False
-            if error.matches(WebKit.network_error_quark(), WebKit.NetworkError.CANCELLED):
-                return False
-            failed_uri[0] = uri
-            message.set_text(f"Could not load {uri}\n\n{error.message}\n\nCheck that the service is running, then retry.")
-            stack.set_visible_child_name("failure")
-            retry.grab_focus()
-            return True
-
-        def load_changed(_view, event):
-            if event == WebKit.LoadEvent.STARTED:
-                stack.set_visible_child_name("page")
-
-        def update_title(_view, _param):
-            window.set_title(args.title or view.get_title() or "WebUI")
-
-        def create_popup(_view, _navigation):
-            popup = WebKit.WebView(related_view=view)
-            popup_window = make_window(popup)
-            popup.connect("ready-to-show", lambda _popup: popup_window.present())
-            return popup
-
-        retry.connect("clicked", lambda _button: view.load_uri(failed_uri[0]))
-        view.connect("load-failed", load_failed)
-        view.connect("load-changed", load_changed)
-        view.connect("notify::title", update_title)
-        # Suppress only WebKit's proposed menu; DOM right-click events still run.
-        view.connect("context-menu", lambda *_args: True)
-        view.connect("create", create_popup)
-        view.connect("close", lambda _view: window.close())
-        view.connect("enter-fullscreen", lambda _view: (window.fullscreen(), True)[1])
-        view.connect("leave-fullscreen", lambda _view: (window.unfullscreen(), True)[1])
-        return window
-
-    def activate(_app):
-        view = WebKit.WebView(network_session=session)
-        window = make_window(view)
-        window.present()
-        view.grab_focus()
-        view.load_uri(args.url)
-
-    app.connect("activate", activate)
-    return app.run([sys.argv[0]])
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+# Rebuild after source, Qt, or compiler changes; keep binaries out of dotfiles.
+fingerprint=$({ cat "$source_file"; pkg-config --modversion Qt6WebEngineWidgets Qt6Core; c++ -dumpfullversion; } | sha256sum)
+binary="$cache_dir/${fingerprint%% *}"
+mkdir -p "$cache_dir"
+if [[ ! -x "$binary" ]]; then
+    (
+        flock 9
+        [[ ! -x "$binary" ]] || exit 0
+        echo 'webui: building Qt WebEngine launcher…' >&2
+        read -r -a qt_flags <<< "$(pkg-config --cflags --libs Qt6WebEngineWidgets)"
+        temporary=$(mktemp "$cache_dir/.build-XXXXXX")
+        trap 'unlink "$temporary"' EXIT
+        c++ -std=c++17 -O2 -fPIC -pie -Wall -Wextra "$source_file" -o "$temporary" "${qt_flags[@]}"
+        chmod 700 "$temporary"
+        mv "$temporary" "$binary"
+        trap - EXIT
+    ) 9>"$cache_dir/build.lock"
+fi
+exec "$binary" "$@"
