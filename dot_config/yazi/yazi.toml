@@ -1,15 +1,11 @@
 # yazi.toml
 [opener]
-swayimg = [
-	{ run = 'swayimg "$@"', orphan = true, desc = "Open with swayimg" },
-]
 ollama-add = [
 	{ run = "ollama-add %s1", block = true, desc = "Add to Ollama" },
 ]
 
 [open]
 prepend_rules = [
-	{ mime = "image/*", use = ["swayimg"] },
 	{ url = "*.gguf", use = ["open", "ollama-add"] },
 ]
 
