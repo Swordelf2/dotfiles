@@ -322,7 +322,8 @@ hl.bind(
 )
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mainMod .. " + B", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + U", hl.dsp.layout("togglesplit")) -- dwindle only
 hl.bind(mainMod .. " + bracketleft", hl.dsp.window.toggle_swallow(), { description = "Toggle window swallowing" })
 
