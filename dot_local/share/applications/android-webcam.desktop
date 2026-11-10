@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Android Webcam
 Comment=Use the Android back camera as a virtual webcam
-Exec=scrcpy --video-source=camera --camera-facing=back --camera-size=1920x1080 --v4l2-sink=/dev/video42 --no-video-playback --no-audio
+Exec=kitty --hold scrcpy --video-source=camera --camera-facing=back --camera-size=1920x1080 --v4l2-sink=/dev/video42 --no-video-playback --no-audio
 TryExec=scrcpy
 Icon=camera-video
 Terminal=false
