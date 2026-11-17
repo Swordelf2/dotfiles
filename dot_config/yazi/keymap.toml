@@ -27,3 +27,4 @@ desc = "Fuzzy-find files"
 on = "<A-h>"
 run = "hidden toggle"
 desc = "Toggle hidden files"
+
